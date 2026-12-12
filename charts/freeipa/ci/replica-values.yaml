@@ -1,0 +1,18 @@
+# Positive CI values: secret NAMES only, example identity. Render must succeed.
+mode: replica
+realm: IDENTITY.EXAMPLE.COM
+domain: identity.example.com
+fqdn: ipa2.identity.example.com
+secrets:
+  dm:
+    name: freeipa-dm
+    key: password
+  admin:
+    name: freeipa-admin
+    key: password
+replica:
+  masterFqdn: ipa1.identity.example.com
+  otpSecretRef:
+    name: freeipa-otp
+    key: otp
+  setupCa: true
