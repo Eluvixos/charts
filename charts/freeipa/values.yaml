@@ -1,0 +1,150 @@
+# FreeIPA chart values. Contract consumed by the Axonwall monorepo's
+# HelmChart CR compiler — key names here are the interface; see README.md.
+#
+# Fail-closed: realm/domain/fqdn and the DM/admin secret references have no
+# defaults. Rendering fails until the operator (or the monorepo daemon,
+# which generates and persists the secrets) supplies them. No default
+# credentials exist anywhere in this chart.
+
+# One Helm release per FreeIPA server. "master" = first server of a realm
+# (ipa-server-install); "replica" = additional server joining an existing
+# realm (ipa-replica-install). Never scale a release: replicas is fixed 1.
+mode: master
+
+# Kerberos realm, uppercase, PERMANENT (cannot be renamed; salts all keys).
+# Derive from a real subdomain, e.g. IDENTITY.EXAMPLE.COM. ".local" is
+# rejected at render time (mDNS collision, FreeIPA rules).
+realm: ""
+
+# DNS domain for the identity zone, lowercase, PERMANENT.
+# Real customer subdomain, or home.arpa fallback. ".local" rejected.
+domain: ""
+
+# This server's stable FQDN, PERMANENT identity (rename = replica
+# replacement). Must be under `domain`. Forward+reverse DNS for it is the
+# operator's/monorepo's job (record declarations), not this chart's.
+fqdn: ""
+
+image:
+  # Official FreeIPA image. Default points upstream until the first mirror
+  # sync to ghcr.io/axonwall/freeipa-server has run (docs/image-mirroring.md);
+  # the digest pin makes the bytes identical from either source.
+  repository: quay.io/freeipa/freeipa-server
+  # Versioned tag (AlmaLinux 10 / FreeIPA 4.13.4). Floating tags forbidden.
+  tag: almalinux-10-4.13.4
+  # Manifest digest verified against quay.io registry API 2026-12-12
+  # (tag almalinux-10-4.13.4). CI re-verifies on every PR.
+  digest: sha256:b2428a767e13e1faea3c8159defdcbfad47773666f36529c644dcf2ab1ed1cff
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+# Secret REFERENCES only (name + key in this release's namespace). Values
+# are operator-supplied or daemon-generated-and-persisted; they never pass
+# through values. Separate DM and admin passwords are required — the
+# single-env-password shortcut sets both and is not supported.
+secrets:
+  dm:
+    name: ""
+    key: password
+  admin:
+    name: ""
+    key: password
+
+replica:
+  # Existing server to join from (mode: replica only, required there).
+  masterFqdn: ""
+  # One-time-password join secret reference (mode: replica only, required
+  # there). The OTP is read from the Secret at install time only; it never
+  # appears in values, rendered manifests, or logs.
+  otpSecretRef:
+    name: ""
+    key: otp
+  # Install a Dogtag CA replica on this server. HA needs >=2 CA replicas;
+  # keep true unless deliberately running a CA-less replica.
+  setupCa: true
+
+dns:
+  # Integrated BIND authoritative for the identity zone only (default).
+  # Clients never point at it directly; Unbound forwards. Disable only
+  # when Axonwall publishes the SRV records itself (host BIND).
+  enabled: true
+  # Upstream forwarders for the integrated BIND; empty = no forwarders.
+  forwarders: []
+
+ca:
+  # integrated: Dogtag self-signed root in-cluster (default).
+  # external:   operator's real CA signs the IPA CA CSR into a subordinate
+  #             CA certificate (two-step; see README/NOTES). mkcert CANNOT
+  #             do this (leaf-only issuance, root pathlen 0) and is refused.
+  # ca-less:    operator-supplied HTTP/LDAP leaf certificates, no IPA
+  #             issuance (lab/small only; mkcert-minted leaves acceptable).
+  mode: integrated
+  external:
+    # Who signs the subordinate CA cert, e.g. "ad-cs", "step-ca", "openssl".
+    # Required in external mode; "mkcert" is refused with an explanation.
+    signer: ""
+    # Secret holding the signed IPA CA certificate + chain, keys:
+    # ipa-ca.crt (signed sub-CA cert), ca-chain.crt (external chain).
+    chainSecretName: ""
+  caLess:
+    # Secret holding leaf certificates, keys: http.crt, http.key,
+    # ldap.crt, ldap.key, ca.crt (issuing CA cert for clients).
+    leafSecretName: ""
+
+persistence:
+  # All FreeIPA state on one RWO PVC mounted at /data. >=20Gi enforced.
+  size: 20Gi
+  storageClass: axonwall-zfs-local
+  accessMode: ReadWriteOnce
+
+# Sizing from design/spike spec: Dogtag installs fail below ~4GiB.
+resources:
+  requests:
+    cpu: "2"
+    memory: 4Gi
+  limits:
+    cpu: "4"
+    memory: 8Gi
+
+# Spread replicas across nodes. One release per server, so spreading is by
+# the shared app label across releases. Defaults are soft so a single-node
+# or degraded 2-node cluster still schedules; harden to required for the
+# 3-node super-mode definition.
+affinity:
+  antiAffinity: preferred # preferred | required | none
+topologySpread:
+  enabled: true
+  maxSkew: 1
+  whenUnsatisfiable: ScheduleAnyway # ScheduleAnyway | DoNotSchedule
+
+service:
+  type: ClusterIP
+  annotations: {}
+
+networkPolicy:
+  # Off by default: host consumers reach FreeIPA via HAProxy/LB paths the
+  # monorepo owns; a wrong policy here silently breaks auth. Enable only
+  # with a reviewed ingress story.
+  enabled: false
+
+backup:
+  # ipa-backup CronJob. Disabled by default; enabling without a destination
+  # and encryption key fails the render. Destination/key are
+  # operator-supplied (N6 undecided — no default destination exists).
+  enabled: false
+  schedule: "17 3 * * *"
+  # Upload URL the encrypted archive is PUT to (operator-supplied).
+  destination: ""
+  # Secret reference for the archive encryption passphrase.
+  encryptionKeySecretRef:
+    name: ""
+    key: passphrase
+  # Keep this many local archives on the PVC before pruning.
+  retention: 7
+
+# Extra labels/annotations on all resources.
+commonLabels: {}
+commonAnnotations: {}
+
+nodeSelector: {}
+tolerations: []

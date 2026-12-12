@@ -1,0 +1,92 @@
+{{- include "freeipa.validate" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "freeipa.fullname" . }}-install-options
+  labels:
+    {{- include "freeipa.labels" . | nindent 4 }}
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  # Rendered by the init container into /data/ipa-*-install-options on
+  # first install only. Passwords/OTP arrive via Secret env vars in the
+  # init container and are never present in this ConfigMap, in values, or
+  # in rendered manifests. The options file is removed once FreeIPA is
+  # installed (see prepare-options.sh), so credentials do not persist in
+  # plaintext on the PVC beyond the install window.
+  #
+  # SPIKE-GATED: the exact options-file name/mechanics and replica-join
+  # argv of the official image are unverified until the D18 runtime spike;
+  # adjust here if the spike shows a different contract.
+  prepare-options.sh: |
+    #!/bin/sh
+    set -eu
+    umask 077
+    if [ -f /data/etc/ipa/default.conf ]; then
+      # Already installed: state on the PVC is authoritative, never
+      # reinstall, and make sure no stale options file lingers.
+      rm -f /data/ipa-server-install-options /data/ipa-replica-install-options
+      exit 0
+    fi
+    {{- if eq .Values.mode "master" }}
+    {
+      echo "-U"
+      echo "--realm={{ .Values.realm }}"
+      echo "--domain={{ .Values.domain }}"
+      echo "--hostname={{ .Values.fqdn }}"
+      echo "--ds-password=$IPA_DM_PASSWORD"
+      echo "--admin-password=$IPA_ADMIN_PASSWORD"
+      echo "--no-ntp"
+      {{- if .Values.dns.enabled }}
+      echo "--setup-dns"
+      {{- range .Values.dns.forwarders }}
+      echo "--forwarder={{ . }}"
+      {{- end }}
+      {{- if not .Values.dns.forwarders }}
+      echo "--no-forwarders"
+      {{- end }}
+      echo "--auto-reverse"
+      {{- else }}
+      echo "--no-dns"
+      {{- end }}
+      {{- if eq .Values.ca.mode "external" }}
+      echo "--external-cert-file=/etc/ipa-external-ca/ipa-ca.crt"
+      echo "--external-ca-file=/etc/ipa-external-ca/ca-chain.crt"
+      {{- else if eq .Values.ca.mode "ca-less" }}
+      echo "--http-cert-file=/etc/ipa-ca-less/http.crt"
+      echo "--http-key-file=/etc/ipa-ca-less/http.key"
+      echo "--dirsrv-cert-file=/etc/ipa-ca-less/ldap.crt"
+      echo "--dirsrv-key-file=/etc/ipa-ca-less/ldap.key"
+      echo "--ca-cert-file=/etc/ipa-ca-less/ca.crt"
+      {{- end }}
+    } > /data/ipa-server-install-options
+    {{- else }}
+    {
+      echo "-U"
+      echo "--server={{ .Values.replica.masterFqdn }}"
+      echo "--domain={{ .Values.domain }}"
+      echo "--realm={{ .Values.realm }}"
+      echo "--hostname={{ .Values.fqdn }}"
+      echo "--principal=admin"
+      echo "--admin-password=$IPA_ADMIN_PASSWORD"
+      echo "--otp=$IPA_REPLICA_OTP"
+      echo "--no-ntp"
+      {{- if .Values.replica.setupCa }}
+      echo "--setup-ca"
+      {{- end }}
+      {{- if .Values.dns.enabled }}
+      echo "--setup-dns"
+      {{- range .Values.dns.forwarders }}
+      echo "--forwarder={{ . }}"
+      {{- end }}
+      {{- if not .Values.dns.forwarders }}
+      echo "--no-forwarders"
+      {{- end }}
+      echo "--auto-reverse"
+      {{- else }}
+      echo "--no-dns"
+      {{- end }}
+    } > /data/ipa-replica-install-options
+    {{- end }}
