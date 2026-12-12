@@ -1,0 +1,13 @@
+# Helm packaging output
+*.tgz
+charts/*/charts/
+
+# Local values overrides (may contain secret references for real clusters)
+*-local-values.yaml
+values.local.yaml
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
