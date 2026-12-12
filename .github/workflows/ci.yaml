@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-template:
+    name: helm lint + template (positive and negative)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Chart conventions (schema present, version bumped)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ./scripts/check-chart-conventions.sh "$BASE_SHA"
+
+      - name: Lint and template every chart with its CI values
+        run: |
+          set -euo pipefail
+          for chart in charts/*/; do
+            name="$(basename "$chart")"
+            test -f "$chart/values.schema.json" || {
+              echo "::error::$name: values.schema.json is mandatory (docs/chart-conventions.md)"
+              exit 1
+            }
+            shopt -s nullglob
+            positive=("$chart"ci/*-values.yaml)
+            if [ "${#positive[@]}" -eq 0 ]; then
+              echo "::error::$name: no positive CI values under ci/*-values.yaml"
+              exit 1
+            fi
+            for values in "${positive[@]}"; do
+              echo "=== $name lint/template with $values"
+              helm lint "$chart" -f "$values"
+              helm template "ci-$name" "$chart" -f "$values" > /dev/null
+            done
+          done
+
+      - name: Negative cases must fail to render
+        run: |
+          set -uo pipefail
+          fail=0
+          for chart in charts/*/; do
+            name="$(basename "$chart")"
+            shopt -s nullglob
+            for values in "$chart"ci/negative-*.yaml; do
+              echo "=== $name negative case $values (render must fail)"
+              if helm template "ci-$name" "$chart" -f "$values" > /dev/null 2>/tmp/negative.err; then
+                echo "::error::$name: $values rendered successfully but must fail closed"
+                fail=1
+              else
+                echo "    failed as required:"
+                sed 's/^/    /' /tmp/negative.err | head -5
+              fi
+            done
+          done
+          exit "$fail"
+
+      - name: Verify pinned image digests resolve
+        run: python3 scripts/verify-image-digests.py

@@ -1,0 +1,51 @@
+name: Publish charts (OCI)
+
+# Publishes every chart whose version is not already in the OCI registry.
+# Runs on merge to main and on version tags. Chart versions are immutable:
+# an already-published version is skipped, never overwritten
+# (docs/chart-conventions.md).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Log in to ghcr.io
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | helm registry login ghcr.io \
+            --username "${{ github.actor }}" --password-stdin
+
+      - name: Package and push charts not already published
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for chart in charts/*/; do
+            name="$(basename "$chart")"
+            version="$(awk '/^version:/ {print $2; exit}' "$chart/Chart.yaml")"
+            if helm show chart "oci://ghcr.io/axonwall/charts/$name" \
+                 --version "$version" > /dev/null 2>&1; then
+              echo "$name $version already published; skipping (versions are immutable)"
+              continue
+            fi
+            echo "=== packaging $name $version"
+            helm package "$chart" --destination dist
+            helm push "dist/$name-$version.tgz" oci://ghcr.io/axonwall/charts
+          done
