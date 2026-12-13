@@ -2,7 +2,15 @@
 
 Axonwall appliances must not depend on a third-party registry being up,
 unchanged, or reachable at install time. Every image a chart here uses is
-pinned by digest and mirrored into Axonwall's own registry namespace.
+pinned by digest and is to be mirrored into Axonwall's own registry
+namespace.
+
+**Current status:** no mirror sync has run yet. The `freeipa` chart's
+default `image.repository` still points at upstream
+`quay.io/freeipa/freeipa-server` (digest-pinned, so the bytes are the
+pinned ones); `ghcr.io/axonwall/freeipa-server` does not exist until the
+Mirror image workflow below has run and been verified. This document is
+the procedure, not a claim that a mirror is live.
 
 ## Mirror home (default taken)
 
