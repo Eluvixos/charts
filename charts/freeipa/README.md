@@ -3,7 +3,7 @@
 FreeIPA server for Axonwall's enterprise k3s tier: directory (389 DS),
 Kerberos, integrated BIND DNS (optional), Dogtag CA (mode-selectable).
 Own-written chart around the official `quay.io/freeipa/freeipa-server`
-image, pinned by versioned tag + digest. Chart version 0.1.1,
+image, pinned by versioned tag + digest. Chart version 0.1.2,
 `appVersion` 4.13.4, `kubeVersion: >=1.28.0-0`.
 
 > **Spike-gated / unverified — not production-proven.** Runtime behaviour
@@ -81,10 +81,10 @@ meaning column says required.
 | `replica.setupCa` | `true` | Install Dogtag CA replica on this server |
 | `dns.enabled` | `true` | Integrated BIND authoritative for the identity zone only |
 | `dns.forwarders` | `[]` | BIND forwarders; empty = none (`--no-forwarders`) |
-| `ca.mode` | `integrated` | `integrated` \| `external` \| `ca-less` (first server; see CA modes) |
-| `ca.external.signer` | `""` (external: required) | Signing CA name; `mkcert` refused (see below) |
-| `ca.external.chainSecretName` | `""` (external: required) | Secret: `ipa-ca.crt`, `ca-chain.crt` |
-| `ca.caLess.leafSecretName` | `""` (ca-less: required) | Secret: `http.crt/.key`, `ldap.crt/.key`, `ca.crt` |
+| `ca.mode` | `integrated` | `integrated` \| `external` \| `ca-less` (first server only; non-`integrated` on `mode: replica` fails the render — see CA modes) |
+| `ca.external.signer` | `""` (external: required) | Signing CA name; `mkcert` refused (see below). Must be empty on a replica |
+| `ca.external.chainSecretName` | `""` (external: required) | Secret: `ipa-ca.crt`, `ca-chain.crt`. Must be empty on a replica |
+| `ca.caLess.leafSecretName` | `""` (ca-less: required) | Secret: `http.crt/.key`, `ldap.crt/.key`, `ca.crt`. Must be empty on a replica |
 | `persistence.size` | `20Gi` | ≥20Gi enforced (`Gi`/`Ti` only) |
 | `persistence.storageClass` | `axonwall-zfs-local` | Storage class; `""` = cluster default class |
 | `persistence.accessMode` | `ReadWriteOnce` | `ReadWriteOnce` \| `ReadWriteMany` |
@@ -127,10 +127,11 @@ when: `realm`/`domain`/`fqdn` are missing, `realm` is not uppercase,
 `domain`/`realm` end in `.local`/`.LOCAL`, `fqdn` is not under
 `domain`, either secret reference is missing, DM and admin references
 are the same name+key, replica mode lacks `replica.masterFqdn` or the
-OTP reference, external CA mode lacks signer/chain or names `mkcert`
-as signer, ca-less mode lacks the leaf Secret, backup is enabled
-without destination or encryption-key reference, or
-`persistence.size` is under 20Gi.
+OTP reference, a replica sets a non-integrated `ca.mode` or any
+`ca.external.*`/`ca.caLess.*` field, external CA mode lacks
+signer/chain or names `mkcert` as signer, ca-less mode lacks the
+leaf Secret, backup is enabled without destination or
+encryption-key reference, or `persistence.size` is under 20Gi.
 
 ## CA modes (D10 matrix)
 
@@ -146,12 +147,18 @@ LDAP-only FreeIPA.
 | `ca-less` | Operator-supplied leaf certs | Operator, untracked by certmonger | Lab/small only; mkcert-minted leaves acceptable; expiry monitoring mandatory |
 
 `ca.mode` is consumed by the **first server's** (`mode: master`)
-install options. A replica's CA behaviour is governed by
-`replica.setupCa` only: the replica install options do not consume
-`ca.external.*` / `ca.caLess.*`, so setting a non-integrated `ca.mode`
-on a replica release validates (and mounts the Secret) but does not
-change how that replica installs. Treat external/ca-less replica
-behaviour as spike-gated and unimplemented in this chart version.
+install options only. A replica's CA behaviour is governed by
+`replica.setupCa` only, and the chart fails closed on the illegal
+combination: a non-integrated `ca.mode` on a `mode: replica`
+release — or any stray `ca.external.*` / `ca.caLess.*` field there —
+fails the render instead of silently mounting a Secret nothing
+reads. There is nothing for `external` to wire on a replica (the
+Dogtag CA, including an external-CA-signed IPA CA, replicates from
+the master via `replica.setupCa`), and a ca-less replica would need
+per-replica leaf certificates, which this chart does not provide
+(the single shared leaf Secret would be the master's certificates).
+Set `ca.mode` on the first server only; on replicas, remove
+`ca.mode`/`ca.external`/`ca.caLess` and use `replica.setupCa`.
 
 DNS is orthogonal: with `dns.enabled: true` the integrated BIND is
 authoritative for the identity zone only (with `--auto-reverse`) and

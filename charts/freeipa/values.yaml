@@ -60,7 +60,8 @@ replica:
     name: ""
     key: otp
   # Install a Dogtag CA replica on this server. HA needs >=2 CA replicas;
-  # keep true unless deliberately running a CA-less replica.
+  # keep true unless deliberately running a replica without a Dogtag CA
+  # (that is not ca.mode: ca-less, which is first-server only, see below).
   setupCa: true
 
 dns:
@@ -72,8 +73,13 @@ dns:
   forwarders: []
 
 ca:
-  # Consumed by the first server (mode: master) install only; a
-  # replica's CA behaviour is replica.setupCa (see README CA modes).
+  # Consumed by the first server (mode: master) install only. On
+  # mode: replica a non-integrated ca.mode — or any stray
+  # ca.external.*/ca.caLess.* field — fails the render: a replica's CA
+  # behaviour is replica.setupCa only (Dogtag replicates from the
+  # master, including an external-CA-signed IPA CA; a ca-less replica
+  # would need per-replica leaf certificates this chart does not
+  # provide). See README CA modes.
   # integrated: Dogtag self-signed root in-cluster (default).
   # external:   operator's real CA signs the IPA CA CSR into a subordinate
   #             CA certificate (two-step; see README/NOTES). mkcert CANNOT

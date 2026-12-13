@@ -90,6 +90,12 @@ ci/negative-*.yaml proving the render actually fails.
 {{- if not $v.replica.otpSecretRef.name -}}
 {{- fail "replica.otpSecretRef.name is required in replica mode: reference the Secret holding the one-time join password (never put the OTP in values)" -}}
 {{- end -}}
+{{- if ne $v.ca.mode "integrated" -}}
+{{- fail (printf "ca.mode=%s is not supported on mode: replica: ca.mode is consumed only by the first server's (mode: master) install, so a non-integrated ca.mode on a replica would mount a Secret nothing reads and change nothing. A replica's CA behaviour is replica.setupCa only (Dogtag replicates from the master, including an external-CA-signed IPA CA); a ca-less replica would need per-replica leaf certificates, which this chart does not provide. Remove ca.mode/ca.external/ca.caLess from this release and set replica.setupCa instead" $v.ca.mode) -}}
+{{- end -}}
+{{- if or $v.ca.external.signer $v.ca.external.chainSecretName $v.ca.caLess.leafSecretName -}}
+{{- fail "ca.external.* and ca.caLess.* must be empty on mode: replica: they are consumed only by the first server's (mode: master) install and would be silently ignored here. A replica's CA behaviour is replica.setupCa only; remove the stray ca.external/ca.caLess fields from this release" -}}
+{{- end -}}
 {{- end -}}
 {{- if eq $v.ca.mode "external" -}}
 {{- if eq (lower $v.ca.external.signer) "mkcert" -}}
