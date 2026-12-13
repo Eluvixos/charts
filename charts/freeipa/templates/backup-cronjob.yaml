@@ -1,0 +1,78 @@
+{{- if .Values.backup.enabled }}
+{{- include "freeipa.validate" . -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "freeipa.fullname" . }}-backup
+  labels:
+    {{- include "freeipa.labels" . | nindent 4 }}
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            {{- include "freeipa.labels" . | nindent 12 }}
+        spec:
+          hostUsers: false
+          restartPolicy: Never
+          serviceAccountName: {{ include "freeipa.fullname" . }}
+          automountServiceAccountToken: false
+          # RWO PVC: the backup pod must land on the server's node.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      {{- include "freeipa.selectorLabels" . | nindent 22 }}
+                  topologyKey: kubernetes.io/hostname
+          containers:
+            - name: backup
+              image: {{ include "freeipa.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              # SPIKE-GATED: whether ipa-backup --data works from a pod
+              # sharing /data (vs exec into the server pod) is unverified
+              # until live proof; restore is an operator procedure either
+              # way (same-host/same-version, forces re-init of other
+              # masters — see NOTES.txt). Archives are encrypted before
+              # upload; destination and key are operator-supplied.
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  umask 077
+                  stamp="$(date +%Y%m%d%H%M%S)"
+                  ipa-backup --data --log-file="/data/ipa-backup-$stamp.log"
+                  archive="$(ls -t /data/var/lib/ipa/backup/ipa-data-*.tar | head -1)"
+                  openssl enc -aes-256-cbc -pbkdf2 -salt \
+                    -pass env:IPA_BACKUP_PASSPHRASE \
+                    -in "$archive" -out "/tmp/ipa-backup-$stamp.tar.enc"
+                  curl -fsS -T "/tmp/ipa-backup-$stamp.tar.enc" \
+                    "{{ .Values.backup.destination }}/ipa-backup-$stamp.tar.enc"
+                  rm -f "/tmp/ipa-backup-$stamp.tar.enc"
+                  ls -t /data/var/lib/ipa/backup/ipa-data-*.tar \
+                    | tail -n +{{ add .Values.backup.retention 1 }} \
+                    | xargs -r rm -f
+              env:
+                - name: IPA_BACKUP_PASSPHRASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.backup.encryptionKeySecretRef.name }}
+                      key: {{ .Values.backup.encryptionKeySecretRef.key }}
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: data-{{ include "freeipa.fullname" . }}-0
+{{- end }}

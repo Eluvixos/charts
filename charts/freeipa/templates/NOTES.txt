@@ -1,0 +1,49 @@
+FreeIPA server {{ .Values.fqdn }} (mode: {{ .Values.mode }}, realm: {{ .Values.realm }})
+
+SPIKE-GATED: this chart's runtime behaviour under hostUsers:false on
+Axonwall k3s is unverified until the D18 hardware spike reads out. A
+successful render/install is not proof LDAP/Kerberos/DNS/CA work; verify
+bind (389/636), kinit (88 tcp+udp), web UI (443){{ if .Values.dns.enabled }}, identity-zone
+DNS (53){{ end }} and certmonger state on the live cluster.
+
+Identity is permanent: realm, domain and this server's FQDN cannot be
+renamed. Rename = build a replacement replica and retire this one.
+
+One release per server: HA is additional releases with mode=replica
+(3 replicas, >=2 with CA, is the super-mode definition; 2 replicas is
+degraded HA with a CA single point of failure — label it as such).
+
+Operator procedures (chart surfaces these, never automates them):
+
+- Role handover: before retiring the CA renewal/CRL master, move the
+  roles to another CA replica (ipa config-mod / Dogtag role commands per
+  upstream docs) and confirm exactly one CRL generator remains.
+- Removing a server: check roles first, then `ipa server-del <fqdn>`
+  from a surviving replica, then uninstall this release. Uninstall
+  retains the PVC and secrets by design; deleting identity data is a
+  separate explicit action after server-del succeeds.
+- Restore: ipa-restore is same-hostname/same-version only and forces
+  re-initialisation of the other masters. It is a rehearsed operator
+  procedure, never chart automation. Full ipa-backup is offline-only;
+  the CronJob takes online data-only backups.
+- Upgrade: image bump = stateful migration. In-place only within the
+  same OS major; cross-major = add replicas on the new image, move
+  roles, retire old. The StatefulSet uses OnDelete updates so nothing
+  rolls until you delete the pod in a chosen window.
+{{- if eq .Values.ca.mode "external" }}
+- External CA: install is two-step upstream (CSR out, signed sub-CA cert
+  back). This chart expects the signed cert + chain Secret to already
+  exist; if the first install emitted a CSR instead, get it signed by
+  {{ .Values.ca.external.signer }} and re-run with the chain Secret in
+  place. The IPA CA cert cannot auto-renew; calendar the CSR round-trip.
+{{- end }}
+{{- if eq .Values.ca.mode "ca-less" }}
+- CA-less: leaf certificates are operator-owned and NOT tracked by
+  certmonger. Monitor expiry externally; renewal is manual replacement
+  of the leaf Secret plus pod restart.
+{{- end }}
+{{- if not .Values.dns.enabled }}
+- DNS off: Axonwall must publish _ldap/_kerberos/_kpasswd/ipa-ca SRV
+  records itself (host BIND record declarations) or clients cannot
+  discover this server.
+{{- end }}

@@ -1,0 +1,40 @@
+{{- include "freeipa.validate" . -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "freeipa.fullname" . }}-headless
+  labels:
+    {{- include "freeipa.labels" . | nindent 4 }}
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  clusterIP: None
+  # Replica join and replication need pod DNS before readiness.
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "freeipa.selectorLabels" . | nindent 4 }}
+  ports:
+    {{- include "freeipa.servicePorts" . | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "freeipa.fullname" . }}
+  labels:
+    {{- include "freeipa.labels" . | nindent 4 }}
+  annotations:
+    freeipa.axonwall.io/fqdn: {{ .Values.fqdn | quote }}
+    {{- with .Values.service.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "freeipa.selectorLabels" . | nindent 4 }}
+  ports:
+    {{- include "freeipa.servicePorts" . | nindent 4 }}

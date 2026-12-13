@@ -1,0 +1,20 @@
+apiVersion: v2
+name: freeipa
+description: >-
+  FreeIPA server (directory, Kerberos, integrated DNS, Dogtag CA) for
+  Axonwall's enterprise k3s tier. One Helm release per FreeIPA server
+  (mode master|replica); replication is application-level multi-master,
+  never replicas:N. SPIKE-GATED: runtime behaviour under hostUsers:false
+  on Axonwall k3s is unverified until the D18 hardware spike reads out.
+type: application
+version: 0.1.0
+appVersion: "4.13.4"
+kubeVersion: ">=1.28.0-0"
+home: https://github.com/axonwall/charts
+sources:
+  - https://github.com/freeipa/freeipa-container
+  - https://www.freeipa.org/page/Docker
+maintainers:
+  - name: Axonwall
+annotations:
+  category: Identity

@@ -1,0 +1,16 @@
+# Negative CI case: render MUST fail (fail-closed validation).
+mode: master
+realm: IDENTITY.EXAMPLE.COM
+domain: identity.example.com
+fqdn: ipa1.identity.example.com
+secrets:
+  dm:
+    name: freeipa-dm
+    key: password
+  admin:
+    name: freeipa-admin
+    key: password
+ca:
+  mode: ca-less
+  caLess:
+    leafSecretName: ''

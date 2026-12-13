@@ -1,0 +1,52 @@
+name: Mirror image
+
+# Manual mirror sync per docs/image-mirroring.md. Copies an upstream image
+# by digest into ghcr.io/axonwall/* with skopeo (digest-preserving), then
+# verifies the mirror serves the identical digest.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repository:
+        description: "Upstream repository, e.g. quay.io/freeipa/freeipa-server"
+        required: true
+      tag:
+        description: "Versioned tag, e.g. almalinux-10-4.13.4"
+        required: true
+      digest:
+        description: "Expected manifest digest, e.g. sha256:<hex>"
+        required: true
+      mirror_repository:
+        description: "Mirror repository, e.g. ghcr.io/axonwall/freeipa-server"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install skopeo
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+
+      - name: Copy by digest and verify
+        env:
+          SRC: ${{ inputs.source_repository }}
+          TAG: ${{ inputs.tag }}
+          DIGEST: ${{ inputs.digest }}
+          DST: ${{ inputs.mirror_repository }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          skopeo copy --all \
+            "docker://$SRC@$DIGEST" \
+            "docker://$DST:$TAG" \
+            --dest-creds "$GHCR_USER:$GHCR_TOKEN"
+          served="$(skopeo inspect \
+            --creds "$GHCR_USER:$GHCR_TOKEN" \
+            "docker://$DST:$TAG" | python3 -c 'import json,sys; print(json.load(sys.stdin)["Digest"])')"
+          echo "mirror serves $served (expected $DIGEST)"
+          test "$served" = "$DIGEST"

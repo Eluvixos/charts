@@ -1,0 +1,259 @@
+{{- include "freeipa.validate" . -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "freeipa.fullname" . }}
+  labels:
+    {{- include "freeipa.labels" . | nindent 4 }}
+  annotations:
+    # Identity data must survive disable/uninstall; PVC retention below
+    # plus resource-policy keep on the claim template enforce it.
+    freeipa.axonwall.io/fqdn: {{ .Values.fqdn | quote }}
+    freeipa.axonwall.io/realm: {{ .Values.realm | quote }}
+    {{- with .Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  # Fixed at 1: one Helm release per FreeIPA server. HA = more releases
+  # in replica mode (3-node super mode; 2-node is labelled degraded),
+  # never replicas:N of identical masters.
+  replicas: 1
+  serviceName: {{ include "freeipa.fullname" . }}-headless
+  podManagementPolicy: OrderedReady
+  # Image bumps are stateful migrations (same OS major in-place;
+  # cross-major = add replicas, retire old). Never auto-roll: the
+  # operator deletes the pod when the upgrade window is chosen.
+  updateStrategy:
+    type: OnDelete
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      {{- include "freeipa.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "freeipa.labels" . | nindent 8 }}
+      annotations:
+        freeipa.axonwall.io/fqdn: {{ .Values.fqdn | quote }}
+    spec:
+      # User namespaces are the upstream-supported Kubernetes shape for
+      # the systemd-in-container image. hostUsers:false forbids
+      # hostNetwork/hostPID/hostIPC; none are used. Privileged is
+      # explicitly unsupported upstream and is not used.
+      # SPIKE-GATED (D18): whether this runs on Axonwall's k3s v1.32.3
+      # (UserNamespacesSupport gate, containerd writable cgroups,
+      # idmapped PVC mounts, UDP exposure) is unverified on hardware.
+      hostUsers: false
+      hostname: {{ include "freeipa.hostname" . }}
+      subdomain: {{ include "freeipa.fullname" . }}-headless
+      serviceAccountName: {{ include "freeipa.fullname" . }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      affinity:
+        {{- if ne .Values.affinity.antiAffinity "none" }}
+        podAntiAffinity:
+          {{- if eq .Values.affinity.antiAffinity "required" }}
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: {{ include "freeipa.name" . }}
+              topologyKey: kubernetes.io/hostname
+          {{- else }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ include "freeipa.name" . }}
+                topologyKey: kubernetes.io/hostname
+          {{- end }}
+        {{- end }}
+      {{- if .Values.topologySpread.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: {{ .Values.topologySpread.maxSkew }}
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: {{ .Values.topologySpread.whenUnsatisfiable }}
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "freeipa.name" . }}
+      {{- end }}
+      initContainers:
+        - name: prepare-install-options
+          image: {{ include "freeipa.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "/scripts/prepare-options.sh"]
+          env:
+            - name: IPA_DM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.dm.name }}
+                  key: {{ .Values.secrets.dm.key }}
+            - name: IPA_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.admin.name }}
+                  key: {{ .Values.secrets.admin.key }}
+            {{- if eq .Values.mode "replica" }}
+            - name: IPA_REPLICA_OTP
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.replica.otpSecretRef.name }}
+                  key: {{ .Values.replica.otpSecretRef.key }}
+            {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: install-options
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: freeipa
+          image: {{ include "freeipa.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # No args: install options come from the secret-derived options
+          # file the init container wrote (first install) or from state
+          # on the PVC (every later start). Passwords never appear in
+          # argv, env, or rendered manifests of the main container.
+          securityContext:
+            # systemd inside a user namespace needs SYS_ADMIN within that
+            # namespace (mounts/cgroup delegation). This is not
+            # privileged and grants nothing on the host under
+            # hostUsers:false. SPIKE-GATED: exact capability set is a
+            # D18 spike readout item; tighten if the spike allows.
+            capabilities:
+              add: ["SYS_ADMIN"]
+              drop: ["ALL"]
+            allowPrivilegeEscalation: false
+          ports:
+            {{- if .Values.dns.enabled }}
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            {{- end }}
+            - name: http
+              containerPort: 80
+              protocol: TCP
+            - name: https
+              containerPort: 443
+              protocol: TCP
+            - name: ldap
+              containerPort: 389
+              protocol: TCP
+            - name: ldaps
+              containerPort: 636
+              protocol: TCP
+            - name: kerberos-tcp
+              containerPort: 88
+              protocol: TCP
+            - name: kerberos-udp
+              containerPort: 88
+              protocol: UDP
+            - name: kpasswd-tcp
+              containerPort: 464
+              protocol: TCP
+            - name: kpasswd-udp
+              containerPort: 464
+              protocol: UDP
+            # Dogtag internal ports (7389/8443/9443) are deliberately not
+            # declared or exposed.
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          # Install (Dogtag especially) is slow: the startup probe gives
+          # it ~15 minutes before liveness/readiness take over.
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - >-
+                  exec 3<>/dev/tcp/127.0.0.1/389 &&
+                  exec 4<>/dev/tcp/127.0.0.1/443
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - >-
+                  exec 3<>/dev/tcp/127.0.0.1/389 &&
+                  exec 4<>/dev/tcp/127.0.0.1/88 &&
+                  exec 5<>/dev/tcp/127.0.0.1/443 &&
+                  ldapsearch -x -H ldap://127.0.0.1 -b "" -s base namingContexts >/dev/null
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: ldap
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if eq .Values.ca.mode "external" }}
+            - name: external-ca
+              mountPath: /etc/ipa-external-ca
+              readOnly: true
+            {{- end }}
+            {{- if eq .Values.ca.mode "ca-less" }}
+            - name: ca-less
+              mountPath: /etc/ipa-ca-less
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: install-options
+          configMap:
+            name: {{ include "freeipa.fullname" . }}-install-options
+            defaultMode: 0555
+        {{- if eq .Values.ca.mode "external" }}
+        - name: external-ca
+          secret:
+            secretName: {{ .Values.ca.external.chainSecretName }}
+            defaultMode: 0400
+        {{- end }}
+        {{- if eq .Values.ca.mode "ca-less" }}
+        - name: ca-less
+          secret:
+            secretName: {{ .Values.ca.caLess.leafSecretName }}
+            defaultMode: 0400
+        {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "freeipa.labels" . | nindent 10 }}
+        annotations:
+          # Uninstall/disable retains identity data. Deleting the PVC is
+          # a separate explicit operator action.
+          helm.sh/resource-policy: keep
+      spec:
+        accessModes:
+          - {{ .Values.persistence.accessMode }}
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}
