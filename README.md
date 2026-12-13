@@ -7,17 +7,55 @@ monorepo (design decision D1, 2026-12-12). The monorepo carries only
 `HelmChart` CRs and `allowedHelmCharts` allowlist entries that pin chart
 versions from here.
 
+> **Nothing in this repo is production-proven yet.** The only chart,
+> `freeipa`, is spike-gated: its runtime behaviour on Axonwall's k3s is
+> unverified until the D18 hardware spike reads out (see the chart index
+> and the chart README). CI proves rendering and fail-closed validation
+> only — never live behaviour.
+
+## Publishing (OCI)
+
 Charts are published as OCI artifacts to `oci://ghcr.io/axonwall/charts`
-by this repo's CI on merge/tag. Container images are pinned by versioned
-tag **and** digest and mirrored under `ghcr.io/axonwall/*`
-(see [docs/image-mirroring.md](docs/image-mirroring.md)).
+by this repo's CI (`.github/workflows/publish.yaml`) on merge to `main`
+and on `v*` tags. The workflow packages each chart under `charts/` and
+pushes it as `oci://ghcr.io/axonwall/charts/<name>`; a version that is
+already in the registry is skipped, never overwritten. Pull a published
+chart with, for example:
+
+```sh
+helm pull oci://ghcr.io/axonwall/charts/freeipa --version <chart-version>
+```
+
+Container images are pinned by versioned tag **and** digest. The policy
+is to mirror them under `ghcr.io/axonwall/*`
+(see [docs/image-mirroring.md](docs/image-mirroring.md)), but no mirror
+sync has run yet: the `freeipa` chart's default `image.repository` still
+points at the upstream `quay.io/freeipa/freeipa-server`, with the digest
+pin making the bytes identical from either source. Do not read the
+mirroring policy as a claim that a mirror exists today.
 
 ## Chart index
 
-| Chart | Status | Notes |
-|---|---|---|
-| [`freeipa`](charts/freeipa/) | **Spike-gated / unverified** | FreeIPA server (directory, Kerberos, DNS, CA), one Helm release per server. Runtime behaviour (`hostUsers: false`, cgroups, UDP exposure) is **not yet proven** on Axonwall's k3s — the hardware runtime spike (D18) gates any production claim. See the chart README. |
-| enterprise mail | **Pending spike — no chart** | mailcow vs docker-mailserver is undecided (D14). No engine has been picked and no chart is scaffolded until the LDAP spike reads out. This row exists so the gap is explicit, not forgotten. |
+| Chart | Chart / app version | Status | Notes |
+|---|---|---|---|
+| [`freeipa`](charts/freeipa/) | 0.1.1 / 4.13.4 | **Spike-gated / unverified** | FreeIPA server (directory, Kerberos, DNS, CA), one Helm release per server. Runtime behaviour (`hostUsers: false`, cgroups, UDP exposure) is **not yet proven** on Axonwall's k3s v1.32.3 — the hardware runtime spike (D18) gates any production claim. See the chart README. |
+| enterprise mail | — | **Pending spike — no chart** | mailcow vs docker-mailserver is undecided (D14). No engine has been picked and no chart is scaffolded until the LDAP spike reads out. This row exists so the gap is explicit, not forgotten. |
+
+## Versioning
+
+- Chart `version` is SemVer and is **independent of `appVersion`** (the
+  upstream application version): a chart-only fix bumps the chart
+  version; an application upgrade bumps both as appropriate.
+- Any change to files under `charts/<name>/` must bump that chart's
+  version in the same PR; CI enforces this against the PR base.
+- Published chart versions are immutable — never re-push a version with
+  different contents. The monorepo pins exact chart versions in its
+  `HelmChart` CRs, so a mutated version would silently change what
+  deployed appliances run.
+- Pre-1.0 charts may break values contracts on minor bumps; breaking
+  changes must be called out in the chart README.
+
+Full rules: [docs/chart-conventions.md](docs/chart-conventions.md).
 
 ## Abandonment policy
 
@@ -29,8 +67,9 @@ This repo exists so charts can be dropped cleanly:
   deleted from the OCI registry while any released Axonwall version pins
   them.
 - Abandoning a chart never deletes operator data: charts here are written
-  so uninstall/disable retains PVCs and secrets (see conventions), and
-  data removal is always a separate, explicit operator action.
+  so uninstall/disable retains PVCs (and operator-supplied secrets are
+  never chart-managed in the first place; see conventions), and data
+  removal is always a separate, explicit operator action.
 - If the whole enterprise tier is abandoned, this repo can be archived
   as-is; the monorepo drops its `HelmChart` CRs and allowlist entries and
   nothing else changes.

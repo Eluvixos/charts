@@ -72,6 +72,8 @@ dns:
   forwarders: []
 
 ca:
+  # Consumed by the first server (mode: master) install only; a
+  # replica's CA behaviour is replica.setupCa (see README CA modes).
   # integrated: Dogtag self-signed root in-cluster (default).
   # external:   operator's real CA signs the IPA CA CSR into a subordinate
   #             CA certificate (two-step; see README/NOTES). mkcert CANNOT
@@ -94,6 +96,7 @@ ca:
 persistence:
   # All FreeIPA state on one RWO PVC mounted at /data. >=20Gi enforced.
   size: 20Gi
+  # Empty string = cluster default storage class.
   storageClass: axonwall-zfs-local
   accessMode: ReadWriteOnce
 
@@ -133,7 +136,8 @@ backup:
   # operator-supplied (N6 undecided — no default destination exists).
   enabled: false
   schedule: "17 3 * * *"
-  # Upload URL the encrypted archive is PUT to (operator-supplied).
+  # Upload base URL (operator-supplied); the encrypted archive is
+  # PUT to <destination>/ipa-backup-<timestamp>.tar.enc.
   destination: ""
   # Secret reference for the archive encryption passphrase.
   encryptionKeySecretRef:
