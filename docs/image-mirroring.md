@@ -5,12 +5,22 @@ unchanged, or reachable at install time. Every image a chart here uses is
 pinned by digest and is to be mirrored into Axonwall's own registry
 namespace.
 
-**Current status:** no mirror sync has run yet. The `freeipa` chart's
-default `image.repository` still points at upstream
-`quay.io/freeipa/freeipa-server` (digest-pinned, so the bytes are the
-pinned ones); `ghcr.io/axonwall/freeipa-server` does not exist until the
-Mirror image workflow below has run and been verified. This document is
-the procedure, not a claim that a mirror is live.
+**Current status:** the first mirror sync ran 2026-12-15 (Mirror image
+workflow run 49650983691): `ghcr.io/axonwall/freeipa-server:almalinux-10-4.13.4`
+serves index digest
+`sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`,
+identical to upstream. Both the mirror package and the
+`charts/freeipa` chart package are now **public**: anonymous pull of
+the pinned mirror digest (and of chart 0.1.2) was verified 2026-12-15,
+so chart 0.1.3's default `image.repository` points at the mirror,
+`ghcr.io/axonwall/freeipa-server`. One historical note:
+
+- Upstream re-pushed the mutable `almalinux-10-4.13.4` tag after the
+  2026-12-12 pin; the old digest went 404 on quay.io, which is exactly
+  the failure mirroring exists to prevent. The chart re-pinned to the
+  currently served digest in 0.1.3. Published chart 0.1.2 still
+  defaults to upstream with that dead digest — consumers must pin
+  0.1.3+ once it publishes (on merge of the mirror-sync PR).
 
 ## Mirror home (default taken)
 
@@ -21,10 +31,12 @@ the procedure, not a claim that a mirror is live.
   charts therefore share one registry account and one least-privilege
   `GITHUB_TOKEN` publishing path.
 - A chart's default `image.repository` may point at the upstream registry
-  until the first mirror sync has run; because the digest is pinned, the
+  until the mirror package is public; because the digest is pinned, the
   bytes are identical either way. The monorepo may override the repository
-  to the mirror. Once a mirror is proven, chart defaults should flip to
-  the mirror in a version-bumped PR.
+  to the mirror. Once a mirror is proven **and public**, chart defaults
+  should flip to the mirror in a version-bumped PR.
+- Mirror packages must be **public**: appliances have no registry
+  credentials. A private mirror is verified-but-unusable.
 
 ## Pin rules
 
@@ -39,11 +51,19 @@ the procedure, not a claim that a mirror is live.
 
 1. Resolve the upstream versioned tag to its manifest digest via the
    registry API (or `skopeo inspect docker://<repo>:<tag>`).
-2. Run the **Mirror image** workflow (`.github/workflows/mirror-image.yaml`,
-   manual `workflow_dispatch`) with the upstream repository, tag, digest,
-   and mirror destination. It copies with `skopeo copy --all`, which
-   preserves the manifest digest, using least-privilege
-   `packages: write` via `GITHUB_TOKEN`.
+2. Add the image to `mirror/images.json` (source, tag, digest, mirror)
+   in the same PR that pins it in chart values. The **Mirror image**
+   workflow (`.github/workflows/mirror-image.yaml`) syncs that manifest
+   weekly (Monday 06:17 UTC, default branch only) and on bare
+   `workflow_dispatch`, via `scripts/mirror-sync.py`: it copies with
+   `skopeo copy --all` (digest-preserving) only when the mirror does not
+   already serve the pinned digest, using least-privilege
+   `packages: write` via `GITHUB_TOKEN`. It **fails** if an upstream
+   versioned tag no longer serves its pinned digest — drift is loud,
+   the mirror keeps the pinned bytes, and re-pinning is a reviewed PR,
+   never a silent scheduled overwrite. For the first mirror of a new
+   pin, `workflow_dispatch` with explicit source/tag/digest/mirror
+   inputs copies one ad-hoc image.
 3. Verify the mirror serves the **same digest**:
    `skopeo inspect docker://ghcr.io/axonwall/<name>:<tag>` and compare.
 4. Bump the chart's `image.tag`/`image.digest` (and chart `version`) in a

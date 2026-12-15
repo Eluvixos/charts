@@ -2,8 +2,10 @@
 
 FreeIPA server for Axonwall's enterprise k3s tier: directory (389 DS),
 Kerberos, integrated BIND DNS (optional), Dogtag CA (mode-selectable).
-Own-written chart around the official `quay.io/freeipa/freeipa-server`
-image, pinned by versioned tag + digest. Chart version 0.1.2,
+Own-written chart around the official FreeIPA server image
+(upstream `quay.io/freeipa/freeipa-server`, mirrored to
+`ghcr.io/axonwall/freeipa-server`, which is the default repository),
+pinned by versioned tag + digest. Chart version 0.1.3,
 `appVersion` 4.13.4, `kubeVersion: >=1.28.0-0`.
 
 > **Spike-gated / unverified — not production-proven.** Runtime behaviour
@@ -66,9 +68,9 @@ meaning column says required.
 | `realm` | `""` (required) | Permanent Kerberos realm, uppercase, never `.LOCAL` |
 | `domain` | `""` (required) | Permanent DNS domain, real subdomain or `home.arpa`, never `.local` |
 | `fqdn` | `""` (required) | This server's permanent FQDN, must be under `domain` |
-| `image.repository` | `quay.io/freeipa/freeipa-server` | Upstream until the first mirror sync to `ghcr.io/axonwall/freeipa-server` has run (none has yet); digest pin makes bytes identical either way |
+| `image.repository` | `ghcr.io/axonwall/freeipa-server` | Public mirror of upstream `quay.io/freeipa/freeipa-server` (first sync + anonymous pull verified 2026-12-15); digest pin makes bytes identical either way |
 | `image.tag` | `almalinux-10-4.13.4` | Versioned tag; floating tags forbidden |
-| `image.digest` | `sha256:b2428a767e13e1faea3c8159defdcbfad47773666f36529c644dcf2ab1ed1cff` | Manifest digest, verified vs quay.io 2026-12-12, CI re-verifies |
+| `image.digest` | `sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1` | Manifest digest, verified vs quay.io + mirror 2026-12-15, CI re-verifies |
 | `image.pullPolicy` | `IfNotPresent` | `Always` \| `IfNotPresent` \| `Never` |
 | `image.pullSecrets` | `[]` | Image pull secret names |
 | `secrets.dm.name` | `""` (required) | Secret ref: Directory Manager password |
@@ -212,10 +214,11 @@ retire old).
 
 ## Image pin
 
-`quay.io/freeipa/freeipa-server:almalinux-10-4.13.4@sha256:b2428a767e13e1faea3c8159defdcbfad47773666f36529c644dcf2ab1ed1cff`
-— digest verified against the quay.io registry API 2026-12-12 (the
-floating `almalinux-10` tag served the identical digest that day) and
-re-verified by CI on every PR. The image has **not** been mirrored to
-`ghcr.io/axonwall/freeipa-server` yet; the default repository points
-upstream until the first mirror sync runs. Mirror + bump procedure:
+`ghcr.io/axonwall/freeipa-server:almalinux-10-4.13.4@sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`
+— digest verified against the quay.io registry API 2026-12-15 and
+served identically by the public mirror (anonymous pull verified
+2026-12-15); re-verified by CI on every PR. Upstream re-pushed the
+mutable tag after the 2026-12-12 pin and the previous digest went 404
+on quay.io, which is exactly the failure mirroring exists to prevent.
+Mirror + bump procedure:
 [../../docs/image-mirroring.md](../../docs/image-mirroring.md).

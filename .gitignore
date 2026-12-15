@@ -11,3 +11,4 @@ values.local.yaml
 .idea/
 .vscode/
 *.swp
+__pycache__/
