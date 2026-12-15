@@ -26,12 +26,12 @@ domain: ""
 fqdn: ""
 
 image:
-  # Official FreeIPA image. Mirrored to ghcr.io/axonwall/freeipa-server
-  # (first sync 2026-12-15, docs/image-mirroring.md); the default still
-  # points upstream until the mirror package is public, because appliances
-  # pull anonymously and the ghcr.io package is currently private. The
+  # Official FreeIPA image, mirrored to ghcr.io/axonwall/freeipa-server
+  # (first sync 2026-12-15, docs/image-mirroring.md). The mirror package
+  # is public: anonymous pull of the pinned digest verified 2026-12-15,
+  # so the default points at the mirror, not upstream quay.io. The
   # digest pin makes the bytes identical from either source.
-  repository: quay.io/freeipa/freeipa-server
+  repository: ghcr.io/axonwall/freeipa-server
   # Versioned tag (AlmaLinux 10 / FreeIPA 4.13.4). Floating tags forbidden.
   tag: almalinux-10-4.13.4
   # Manifest digest verified against quay.io registry API 2026-12-15

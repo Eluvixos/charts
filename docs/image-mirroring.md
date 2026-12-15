@@ -9,19 +9,18 @@ namespace.
 workflow run 49650983691): `ghcr.io/axonwall/freeipa-server:almalinux-10-4.13.4`
 serves index digest
 `sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`,
-identical to upstream. Two caveats before appliances can use it:
+identical to upstream. Both the mirror package and the
+`charts/freeipa` chart package are now **public**: anonymous pull of
+the pinned mirror digest (and of chart 0.1.2) was verified 2026-12-15,
+so chart 0.1.3's default `image.repository` points at the mirror,
+`ghcr.io/axonwall/freeipa-server`. One historical note:
 
-- The mirror package (and the `charts/freeipa` chart package) is
-  **private**: anonymous pulls get 401. Appliances pull anonymously, so
-  both packages must be made public in the org package settings before
-  the chart default flips to the mirror. Until then the `freeipa` chart's
-  default `image.repository` still points at upstream
-  `quay.io/freeipa/freeipa-server` (digest-pinned, so the bytes are the
-  pinned ones).
 - Upstream re-pushed the mutable `almalinux-10-4.13.4` tag after the
   2026-12-12 pin; the old digest went 404 on quay.io, which is exactly
   the failure mirroring exists to prevent. The chart re-pinned to the
-  currently served digest in 0.1.3.
+  currently served digest in 0.1.3. Published chart 0.1.2 still
+  defaults to upstream with that dead digest — consumers must pin
+  0.1.3+ once it publishes (on merge of the mirror-sync PR).
 
 ## Mirror home (default taken)
 

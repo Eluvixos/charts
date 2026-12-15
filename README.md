@@ -29,10 +29,10 @@ helm pull oci://ghcr.io/axonwall/charts/freeipa --version <chart-version>
 Container images are pinned by versioned tag **and** digest and mirrored
 under `ghcr.io/axonwall/*` (see [docs/image-mirroring.md](docs/image-mirroring.md);
 first sync 2026-12-15, weekly scheduled sync thereafter). The mirror
-package is currently private, so the `freeipa` chart's default
-`image.repository` still points at the upstream
-`quay.io/freeipa/freeipa-server` until the package is made public, with
-the digest pin making the bytes identical from either source.
+package is public (anonymous pull verified 2026-12-15), so as of chart
+0.1.3 the `freeipa` chart's default `image.repository` points at the
+mirror, `ghcr.io/axonwall/freeipa-server`, with the digest pin making
+the bytes identical to upstream `quay.io/freeipa/freeipa-server`.
 
 ## Chart index
 
