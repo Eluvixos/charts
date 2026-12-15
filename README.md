@@ -26,19 +26,19 @@ chart with, for example:
 helm pull oci://ghcr.io/axonwall/charts/freeipa --version <chart-version>
 ```
 
-Container images are pinned by versioned tag **and** digest. The policy
-is to mirror them under `ghcr.io/axonwall/*`
-(see [docs/image-mirroring.md](docs/image-mirroring.md)), but no mirror
-sync has run yet: the `freeipa` chart's default `image.repository` still
-points at the upstream `quay.io/freeipa/freeipa-server`, with the digest
-pin making the bytes identical from either source. Do not read the
-mirroring policy as a claim that a mirror exists today.
+Container images are pinned by versioned tag **and** digest and mirrored
+under `ghcr.io/axonwall/*` (see [docs/image-mirroring.md](docs/image-mirroring.md);
+first sync 2026-12-15, weekly scheduled sync thereafter). The mirror
+package is currently private, so the `freeipa` chart's default
+`image.repository` still points at the upstream
+`quay.io/freeipa/freeipa-server` until the package is made public, with
+the digest pin making the bytes identical from either source.
 
 ## Chart index
 
 | Chart | Chart / app version | Status | Notes |
 |---|---|---|---|
-| [`freeipa`](charts/freeipa/) | 0.1.1 / 4.13.4 | **Spike-gated / unverified** | FreeIPA server (directory, Kerberos, DNS, CA), one Helm release per server. Runtime behaviour (`hostUsers: false`, cgroups, UDP exposure) is **not yet proven** on Axonwall's k3s v1.32.3 — the hardware runtime spike (D18) gates any production claim. See the chart README. |
+| [`freeipa`](charts/freeipa/) | 0.1.3 / 4.13.4 | **Spike-gated / unverified** | FreeIPA server (directory, Kerberos, DNS, CA), one Helm release per server. Runtime behaviour (`hostUsers: false`, cgroups, UDP exposure) is **not yet proven** on Axonwall's k3s v1.32.3 — the hardware runtime spike (D18) gates any production claim. See the chart README. |
 | enterprise mail | — | **Pending spike — no chart** | mailcow vs docker-mailserver is undecided (D14). No engine has been picked and no chart is scaffolded until the LDAP spike reads out. This row exists so the gap is explicit, not forgotten. |
 
 ## Versioning

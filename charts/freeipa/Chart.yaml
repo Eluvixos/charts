@@ -7,7 +7,7 @@ description: >-
   never replicas:N. SPIKE-GATED: runtime behaviour under hostUsers:false
   on Axonwall k3s is unverified until the D18 hardware spike reads out.
 type: application
-version: 0.1.2
+version: 0.1.3
 appVersion: "4.13.4"
 kubeVersion: ">=1.28.0-0"
 home: https://github.com/axonwall/charts

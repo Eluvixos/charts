@@ -26,15 +26,20 @@ domain: ""
 fqdn: ""
 
 image:
-  # Official FreeIPA image. Default points upstream until the first mirror
-  # sync to ghcr.io/axonwall/freeipa-server has run (docs/image-mirroring.md);
-  # the digest pin makes the bytes identical from either source.
+  # Official FreeIPA image. Mirrored to ghcr.io/axonwall/freeipa-server
+  # (first sync 2026-12-15, docs/image-mirroring.md); the default still
+  # points upstream until the mirror package is public, because appliances
+  # pull anonymously and the ghcr.io package is currently private. The
+  # digest pin makes the bytes identical from either source.
   repository: quay.io/freeipa/freeipa-server
   # Versioned tag (AlmaLinux 10 / FreeIPA 4.13.4). Floating tags forbidden.
   tag: almalinux-10-4.13.4
-  # Manifest digest verified against quay.io registry API 2026-12-12
-  # (tag almalinux-10-4.13.4). CI re-verifies on every PR.
-  digest: sha256:b2428a767e13e1faea3c8159defdcbfad47773666f36529c644dcf2ab1ed1cff
+  # Manifest digest verified against quay.io registry API 2026-12-15
+  # (tag almalinux-10-4.13.4) and served identically by the mirror.
+  # Re-pinned: upstream re-pushed the mutable tag after 2026-12-12 and the
+  # previous digest (sha256:b2428a76...) went 404 on quay.io. CI
+  # re-verifies on every PR; the scheduled mirror sync fails on drift.
+  digest: sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1
   pullPolicy: IfNotPresent
   pullSecrets: []
 

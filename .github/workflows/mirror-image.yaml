@@ -1,24 +1,34 @@
 name: Mirror image
 
-# Manual mirror sync per docs/image-mirroring.md. Copies an upstream image
-# by digest into ghcr.io/axonwall/* with skopeo (digest-preserving), then
-# verifies the mirror serves the identical digest.
+# Mirror sync per docs/image-mirroring.md. Copies upstream images by digest
+# into ghcr.io/axonwall/* with skopeo (digest-preserving) and verifies the
+# mirror serves the identical digest.
+#
+# - Scheduled (weekly) and bare workflow_dispatch: sync every image in
+#   mirror/images.json via scripts/mirror-sync.py. Fails if an upstream
+#   versioned tag no longer serves its pinned digest (tag mutation), so
+#   drift is loud and re-pinning stays a reviewed PR.
+# - workflow_dispatch with inputs: copy one ad-hoc image (first mirror of a
+#   new pin, before it lands in mirror/images.json).
 
 on:
+  schedule:
+    # Weekly, Monday 06:17 UTC. Schedule only runs from the default branch.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
     inputs:
       source_repository:
-        description: "Upstream repository, e.g. quay.io/freeipa/freeipa-server"
-        required: true
+        description: "Upstream repository, e.g. quay.io/freeipa/freeipa-server (empty = sync mirror/images.json)"
+        required: false
       tag:
         description: "Versioned tag, e.g. almalinux-10-4.13.4"
-        required: true
+        required: false
       digest:
         description: "Expected manifest digest, e.g. sha256:<hex>"
-        required: true
+        required: false
       mirror_repository:
         description: "Mirror repository, e.g. ghcr.io/axonwall/freeipa-server"
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -28,10 +38,20 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Install skopeo
         run: sudo apt-get update && sudo apt-get install -y skopeo
 
-      - name: Copy by digest and verify
+      - name: Sync mirror/images.json
+        if: inputs.source_repository == ''
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: python3 scripts/mirror-sync.py
+
+      - name: Copy one image by digest and verify
+        if: inputs.source_repository != ''
         env:
           SRC: ${{ inputs.source_repository }}
           TAG: ${{ inputs.tag }}
