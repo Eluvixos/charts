@@ -7,7 +7,7 @@ that can be checked mechanically; the rest are review criteria.
 
 - One directory per chart: `charts/<name>/`, where `<name>` is the chart
   name in `Chart.yaml` and the OCI artifact name under
-  `oci://ghcr.io/axonwall/charts/<name>`.
+  `oci://ghcr.io/eluvixos/charts/<name>`.
 - Each chart carries its own `README.md` (values contract, operator
   procedures, spike-gated/unverified flags) and `templates/NOTES.txt`.
 
@@ -42,7 +42,7 @@ that can be checked mechanically; the rest are review criteria.
 - **No default credentials, anywhere.** No chart ships a sample password,
   a generated-at-render password that is not persisted, or an
   upstream-example credential. Secrets are operator-supplied or
-  daemon-generated-and-persisted by the Axonwall monorepo, and the chart
+  daemon-generated-and-persisted by the EluvixOS monorepo, and the chart
   references them by name.
 - Missing secret references fail the render (negative CI cases prove it).
 
@@ -51,7 +51,7 @@ that can be checked mechanically; the rest are review criteria.
 - Every image is pinned by **versioned tag and digest**
   (`repository:tag@sha256:<digest>`). Floating tags (`latest`, bare OS
   tags) are not acceptable as the pin.
-- Images are mirrored to `ghcr.io/axonwall/*` per
+- Images are mirrored to `ghcr.io/eluvixos/*` per
   [image-mirroring.md](image-mirroring.md); the chart's default repository
   may point upstream until the mirror exists, but the digest pin is what
   makes either source safe.
@@ -78,5 +78,5 @@ that can be checked mechanically; the rest are review criteria.
 - CI runs `helm lint` + `helm template` with positive CI values **and**
   negative cases (each fail-closed rule must actually fail the render).
 - Chart verification in CI proves rendering only. Runtime behaviour on
-  Axonwall's k3s is proven on hardware and labelled spike-gated until
+  EluvixOS's k3s is proven on hardware and labelled spike-gated until
   then — never claim live verification from a template render.

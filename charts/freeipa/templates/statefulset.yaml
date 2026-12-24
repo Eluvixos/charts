@@ -42,7 +42,7 @@ spec:
       # the systemd-in-container image. hostUsers:false forbids
       # hostNetwork/hostPID/hostIPC; none are used. Privileged is
       # explicitly unsupported upstream and is not used.
-      # SPIKE-GATED (D18): whether this runs on Axonwall's k3s v1.32.3
+      # SPIKE-GATED (D18): whether this runs on EluvixOS's k3s v1.32.3
       # (UserNamespacesSupport gate, containerd writable cgroups,
       # idmapped PVC mounts, UDP exposure) is unverified on hardware.
       hostUsers: false

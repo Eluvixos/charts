@@ -1,19 +1,19 @@
 # Image mirroring convention
 
-Axonwall appliances must not depend on a third-party registry being up,
+EluvixOS appliances must not depend on a third-party registry being up,
 unchanged, or reachable at install time. Every image a chart here uses is
-pinned by digest and is to be mirrored into Axonwall's own registry
+pinned by digest and is to be mirrored into EluvixOS's own registry
 namespace.
 
 **Current status:** the first mirror sync ran 2026-12-15 (Mirror image
-workflow run 49650983691): `ghcr.io/axonwall/freeipa-server:almalinux-10-4.13.4`
+workflow run 49650983691): `ghcr.io/eluvixos/freeipa-server:almalinux-10-4.13.4`
 serves index digest
 `sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`,
 identical to upstream. Both the mirror package and the
 `charts/freeipa` chart package are now **public**: anonymous pull of
 the pinned mirror digest (and of chart 0.1.2) was verified 2026-12-15,
 so chart 0.1.3's default `image.repository` points at the mirror,
-`ghcr.io/axonwall/freeipa-server`. One historical note:
+`ghcr.io/eluvixos/freeipa-server`. One historical note:
 
 - Upstream re-pushed the mutable `almalinux-10-4.13.4` tag after the
   2026-12-12 pin; the old digest went 404 on quay.io, which is exactly
@@ -24,10 +24,10 @@ so chart 0.1.3's default `image.repository` points at the mirror,
 
 ## Mirror home (default taken)
 
-- Mirror registry: **`ghcr.io/axonwall/*`** — e.g. the FreeIPA server image
-  mirrors to `ghcr.io/axonwall/freeipa-server`, keeping the upstream image
+- Mirror registry: **`ghcr.io/eluvixos/*`** — e.g. the FreeIPA server image
+  mirrors to `ghcr.io/eluvixos/freeipa-server`, keeping the upstream image
   name and versioned tag. (Default taken at bootstrap; flip if wrong.)
-- Charts publish to `oci://ghcr.io/axonwall/charts/<name>`; images and
+- Charts publish to `oci://ghcr.io/eluvixos/charts/<name>`; images and
   charts therefore share one registry account and one least-privilege
   `GITHUB_TOKEN` publishing path.
 - A chart's default `image.repository` may point at the upstream registry
@@ -65,7 +65,7 @@ so chart 0.1.3's default `image.repository` points at the mirror,
    pin, `workflow_dispatch` with explicit source/tag/digest/mirror
    inputs copies one ad-hoc image.
 3. Verify the mirror serves the **same digest**:
-   `skopeo inspect docker://ghcr.io/axonwall/<name>:<tag>` and compare.
+   `skopeo inspect docker://ghcr.io/eluvixos/<name>:<tag>` and compare.
 4. Bump the chart's `image.tag`/`image.digest` (and chart `version`) in a
    PR; CI re-verifies the digest resolves before merge.
 

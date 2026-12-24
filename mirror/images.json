@@ -1,11 +1,11 @@
 {
-  "_comment": "Images mirrored to ghcr.io/axonwall/* by .github/workflows/mirror-image.yaml (scheduled + manual). digest is the pin: the mirror must serve exactly it, and upstream tag drift away from it fails the scheduled run. Update digest+tag here and in the chart values in the same PR.",
+  "_comment": "Images mirrored to ghcr.io/eluvixos/* by .github/workflows/mirror-image.yaml (scheduled + manual). digest is the pin: the mirror must serve exactly it, and upstream tag drift away from it fails the scheduled run. Update digest+tag here and in the chart values in the same PR.",
   "images": [
     {
       "source_repository": "quay.io/freeipa/freeipa-server",
       "tag": "almalinux-10-4.13.4",
       "digest": "sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1",
-      "mirror_repository": "ghcr.io/axonwall/freeipa-server"
+      "mirror_repository": "ghcr.io/eluvixos/freeipa-server"
     }
   ]
 }

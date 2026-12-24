@@ -1,4 +1,4 @@
-# FreeIPA chart values. Contract consumed by the Axonwall monorepo's
+# FreeIPA chart values. Contract consumed by the EluvixOS monorepo's
 # HelmChart CR compiler — key names here are the interface; see README.md.
 #
 # Fail-closed: realm/domain/fqdn and the DM/admin secret references have no
@@ -26,12 +26,12 @@ domain: ""
 fqdn: ""
 
 image:
-  # Official FreeIPA image, mirrored to ghcr.io/axonwall/freeipa-server
+  # Official FreeIPA image, mirrored to ghcr.io/eluvixos/freeipa-server
   # (first sync 2026-12-15, docs/image-mirroring.md). The mirror package
   # is public: anonymous pull of the pinned digest verified 2026-12-15,
   # so the default points at the mirror, not upstream quay.io. The
   # digest pin makes the bytes identical from either source.
-  repository: ghcr.io/axonwall/freeipa-server
+  repository: ghcr.io/eluvixos/freeipa-server
   # Versioned tag (AlmaLinux 10 / FreeIPA 4.13.4). Floating tags forbidden.
   tag: almalinux-10-4.13.4
   # Manifest digest verified against quay.io registry API 2026-12-15
@@ -72,7 +72,7 @@ replica:
 dns:
   # Integrated BIND authoritative for the identity zone only (default).
   # Clients never point at it directly; Unbound forwards. Disable only
-  # when Axonwall publishes the SRV records itself (host BIND).
+  # when EluvixOS publishes the SRV records itself (host BIND).
   enabled: true
   # Upstream forwarders for the integrated BIND; empty = no forwarders.
   forwarders: []

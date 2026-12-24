@@ -1,7 +1,7 @@
 name: Mirror image
 
 # Mirror sync per docs/image-mirroring.md. Copies upstream images by digest
-# into ghcr.io/axonwall/* with skopeo (digest-preserving) and verifies the
+# into ghcr.io/eluvixos/* with skopeo (digest-preserving) and verifies the
 # mirror serves the identical digest.
 #
 # - Scheduled (weekly) and bare workflow_dispatch: sync every image in
@@ -27,7 +27,7 @@ on:
         description: "Expected manifest digest, e.g. sha256:<hex>"
         required: false
       mirror_repository:
-        description: "Mirror repository, e.g. ghcr.io/axonwall/freeipa-server"
+        description: "Mirror repository, e.g. ghcr.io/eluvixos/freeipa-server"
         required: false
 
 permissions:

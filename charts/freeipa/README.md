@@ -1,15 +1,15 @@
 # freeipa chart
 
-FreeIPA server for Axonwall's enterprise k3s tier: directory (389 DS),
+FreeIPA server for EluvixOS's enterprise k3s tier: directory (389 DS),
 Kerberos, integrated BIND DNS (optional), Dogtag CA (mode-selectable).
 Own-written chart around the official FreeIPA server image
 (upstream `quay.io/freeipa/freeipa-server`, mirrored to
-`ghcr.io/axonwall/freeipa-server`, which is the default repository),
+`ghcr.io/eluvixos/freeipa-server`, which is the default repository),
 pinned by versioned tag + digest. Chart version 0.1.3,
 `appVersion` 4.13.4, `kubeVersion: >=1.28.0-0`.
 
 > **Spike-gated / unverified — not production-proven.** Runtime behaviour
-> under `hostUsers: false` on Axonwall's k3s v1.32.3 is **not proven**
+> under `hostUsers: false` on EluvixOS's k3s v1.32.3 is **not proven**
 > until the D18 hardware spike reads out. The user-namespace gate
 > (`UserNamespacesSupport`) is only default-on from Kubernetes 1.33, so
 > on 1.32.3 it must be enabled explicitly and the bundled
@@ -56,7 +56,7 @@ pinned by versioned tag + digest. Chart version 0.1.3,
 
 ## Values contract (monorepo interface)
 
-The Axonwall monorepo emits `HelmChart` CR values against exactly these
+The EluvixOS monorepo emits `HelmChart` CR values against exactly these
 keys; renaming one is a breaking chart change. Every value in
 `values.yaml` is listed with its default; `""` means the default is
 empty and rendering fails closed until a value is supplied where the
@@ -68,7 +68,7 @@ meaning column says required.
 | `realm` | `""` (required) | Permanent Kerberos realm, uppercase, never `.LOCAL` |
 | `domain` | `""` (required) | Permanent DNS domain, real subdomain or `home.arpa`, never `.local` |
 | `fqdn` | `""` (required) | This server's permanent FQDN, must be under `domain` |
-| `image.repository` | `ghcr.io/axonwall/freeipa-server` | Public mirror of upstream `quay.io/freeipa/freeipa-server` (first sync + anonymous pull verified 2026-12-15); digest pin makes bytes identical either way |
+| `image.repository` | `ghcr.io/eluvixos/freeipa-server` | Public mirror of upstream `quay.io/freeipa/freeipa-server` (first sync + anonymous pull verified 2026-12-15); digest pin makes bytes identical either way |
 | `image.tag` | `almalinux-10-4.13.4` | Versioned tag; floating tags forbidden |
 | `image.digest` | `sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1` | Manifest digest, verified vs quay.io + mirror 2026-12-15, CI re-verifies |
 | `image.pullPolicy` | `IfNotPresent` | `Always` \| `IfNotPresent` \| `Never` |
@@ -165,7 +165,7 @@ Set `ca.mode` on the first server only; on replicas, remove
 DNS is orthogonal: with `dns.enabled: true` the integrated BIND is
 authoritative for the identity zone only (with `--auto-reverse`) and
 clients never point at it directly — Unbound forwards. With
-`dns.enabled: false`, Axonwall must publish the
+`dns.enabled: false`, EluvixOS must publish the
 `_ldap`/`_kerberos`/`_kpasswd`/`ipa-ca` SRV records itself (host BIND
 record declarations) or clients cannot discover the server.
 
@@ -214,7 +214,7 @@ retire old).
 
 ## Image pin
 
-`ghcr.io/axonwall/freeipa-server:almalinux-10-4.13.4@sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`
+`ghcr.io/eluvixos/freeipa-server:almalinux-10-4.13.4@sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1`
 — digest verified against the quay.io registry API 2026-12-15 and
 served identically by the public mirror (anonymous pull verified
 2026-12-15); re-verified by CI on every PR. Upstream re-pushed the

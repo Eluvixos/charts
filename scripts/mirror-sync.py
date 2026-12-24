@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scheduled mirror sync: keep ghcr.io/axonwall/* serving the pinned digests.
+"""Scheduled mirror sync: keep ghcr.io/eluvixos/* serving the pinned digests.
 
 Reads mirror/images.json. For each image:
   1. Resolve the upstream versioned tag. If it no longer serves the pinned

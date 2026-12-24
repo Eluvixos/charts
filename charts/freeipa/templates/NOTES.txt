@@ -1,7 +1,7 @@
 FreeIPA server {{ .Values.fqdn }} (mode: {{ .Values.mode }}, realm: {{ .Values.realm }})
 
 SPIKE-GATED: this chart's runtime behaviour under hostUsers:false on
-Axonwall k3s is unverified until the D18 hardware spike reads out. A
+EluvixOS k3s is unverified until the D18 hardware spike reads out. A
 successful render/install is not proof LDAP/Kerberos/DNS/CA work; verify
 bind (389/636), kinit (88 tcp+udp), web UI (443){{ if .Values.dns.enabled }}, identity-zone
 DNS (53){{ end }} and certmonger state on the live cluster.
@@ -43,7 +43,7 @@ Operator procedures (chart surfaces these, never automates them):
   of the leaf Secret plus pod restart.
 {{- end }}
 {{- if not .Values.dns.enabled }}
-- DNS off: Axonwall must publish _ldap/_kerberos/_kpasswd/ipa-ca SRV
+- DNS off: EluvixOS must publish _ldap/_kerberos/_kpasswd/ipa-ca SRV
   records itself (host BIND record declarations) or clients cannot
   discover this server.
 {{- end }}

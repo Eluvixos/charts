@@ -40,12 +40,12 @@ jobs:
           for chart in charts/*/; do
             name="$(basename "$chart")"
             version="$(awk '/^version:/ {print $2; exit}' "$chart/Chart.yaml")"
-            if helm show chart "oci://ghcr.io/axonwall/charts/$name" \
+            if helm show chart "oci://ghcr.io/eluvixos/charts/$name" \
                  --version "$version" > /dev/null 2>&1; then
               echo "$name $version already published; skipping (versions are immutable)"
               continue
             fi
             echo "=== packaging $name $version"
             helm package "$chart" --destination dist
-            helm push "dist/$name-$version.tgz" oci://ghcr.io/axonwall/charts
+            helm push "dist/$name-$version.tgz" oci://ghcr.io/eluvixos/charts
           done
