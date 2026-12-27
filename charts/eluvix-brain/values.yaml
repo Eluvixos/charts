@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/eluvixos/eluvix
   tag: "v2.0.0"
   # spike-gated TODO: pin sha256 digest once ghcr.io/eluvixos/eluvix package visibility is public
-  digest: ""
+  digest: "sha256:94f11910c7f81b2fc3323e2a5a04c99bd5966ad81a96742ab519863b021b2770"
   pullPolicy: IfNotPresent
 
 nameOverride: ""
