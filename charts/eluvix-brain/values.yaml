@@ -1,0 +1,67 @@
+replicaCount: 1
+
+image:
+  repository: localhost:5001/eluvix/brain
+  tag: "v2.0.0"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: "eluvix-brain"
+
+service:
+  name: brain
+  type: ClusterIP
+  apiPort: 3590
+  realtimePort: 3591
+
+persistence:
+  enabled: true
+  storageClass: axonwall-zfs-rwx
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  mountPath: /var/lib/eluvix-brain
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  hosts:
+    - host: eluvix.axonwall.com
+      paths:
+        - path: /v1/voice
+          pathType: Prefix
+          portName: wss-voice
+        - path: /
+          pathType: Prefix
+          portName: https-api
+  tls: []
+
+existingSecret: eluvix-brain-secrets
+
+env:
+  NODE_ENV: production
+  ELUVIX_BIND_HOST: "0.0.0.0"
+  ELUVIX_BRAIN_PORT: "3590"
+  ELUVIX_REALTIME_PORT: "3591"
+  ELUVIX_ENABLE_REALTIME: "1"
+  XDG_DATA_HOME: /var/lib/eluvix-brain/data
+  XDG_CONFIG_HOME: /var/lib/eluvix-brain/config
+  ELUVIX_ROUTER_URL: http://eluvix.eluvix.svc.cluster.local:3588
+  FITDJINN_URL: http://fitdjinn.fitdjinn.svc.cluster.local:3000
+  OPENPROJECT_URL: http://openproject.openproject.svc.cluster.local:8080
+  NTFY_URL: http://ntfy.monitoring.svc.cluster.local
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

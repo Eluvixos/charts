@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.service.name | default (include "eluvix-brain.fullname" .) }}
+  labels:
+    {{- include "eluvix-brain.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "eluvix-brain.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: https-api
+      port: {{ .Values.service.apiPort }}
+      targetPort: https-api
+      protocol: TCP
+    - name: wss-voice
+      port: {{ .Values.service.realtimePort }}
+      targetPort: wss-voice
+      protocol: TCP
