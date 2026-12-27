@@ -1,0 +1,7 @@
+# Negative CI case: render MUST fail closed on RWX/NFS StorageClass (SQLite WAL corruption guard).
+existingSecret: eluvix-brain-secrets
+persistence:
+  enabled: true
+  storageClass: axonwall-zfs-rwx
+  accessMode: ReadWriteOnce
+  size: 10Gi

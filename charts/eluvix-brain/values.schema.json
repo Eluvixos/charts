@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "affinity": {
+      "type": "object"
+    },
+    "env": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "ELUVIX_VAULT_MASTER_KEY"
+            ]
+          },
+          {
+            "required": [
+              "ELUVIX_SESSION_SECRET"
+            ]
+          },
+          {
+            "required": [
+              "ELUVIX_WATCHTALK_GATEWAY_SECRET"
+            ]
+          },
+          {
+            "required": [
+              "ELUVIX_ROUTER_API_KEY"
+            ]
+          },
+          {
+            "required": [
+              "ELUVIXOS_API_TOKEN"
+            ]
+          }
+        ]
+      },
+      "type": "object"
+    },
+    "existingSecret": {
+      "minLength": 1,
+      "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$",
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "image": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "pattern": "^(|sha256:[0-9a-f]{64})$",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "type": "string"
+        },
+        "repository": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tag": {
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "latest",
+              "main",
+              "master"
+            ]
+          },
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "tag"
+      ],
+      "type": "object"
+    },
+    "ingress": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "className": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "hosts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "minLength": 1,
+                "pattern": "^[a-zA-Z0-9.-]+$",
+                "type": "string"
+              },
+              "paths": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "pathType": {
+                      "enum": [
+                        "Prefix",
+                        "Exact",
+                        "ImplementationSpecific"
+                      ],
+                      "type": "string"
+                    },
+                    "portName": {
+                      "enum": [
+                        "https-api",
+                        "wss-voice"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "pathType"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "host",
+              "paths"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "tls": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "nodeSelector": {
+      "type": "object"
+    },
+    "persistence": {
+      "additionalProperties": false,
+      "properties": {
+        "accessMode": {
+          "enum": [
+            "ReadWriteOnce"
+          ],
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "mountPath": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "size": {
+          "pattern": "^[1-9][0-9]*(Gi|Ti)$",
+          "type": "string"
+        },
+        "storageClass": {
+          "minLength": 1,
+          "not": {
+            "pattern": "(rwx|RWX|nfs|NFS|cephfs|CephFS|gluster|Gluster)"
+          },
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "accessMode",
+        "size"
+      ],
+      "type": "object"
+    },
+    "replicaCount": {
+      "description": "Single-writer replica count (SQLite WAL envelope-encrypted state requires RWO single pod).",
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "resources": {
+      "type": "object"
+    },
+    "service": {
+      "additionalProperties": false,
+      "properties": {
+        "apiPort": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "realtimePort": {
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "apiPort",
+        "realtimePort"
+      ],
+      "type": "object"
+    },
+    "tolerations": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "replicaCount",
+    "image",
+    "service",
+    "persistence",
+    "existingSecret",
+    "env"
+  ],
+  "title": "eluvix-brain chart values",
+  "type": "object"
+}

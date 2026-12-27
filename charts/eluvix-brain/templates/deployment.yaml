@@ -1,3 +1,17 @@
+{{- if not (trim .Values.existingSecret) -}}
+{{- fail "eluvix-brain: existingSecret must reference a non-empty Kubernetes Secret name (vault/session/WatchTalk secrets must never pass through values)" -}}
+{{- end -}}
+{{- if and .Values.persistence.enabled (gt (int .Values.replicaCount) 1) -}}
+{{- fail "eluvix-brain: replicaCount > 1 is forbidden when SQLite WAL persistence is enabled" -}}
+{{- end -}}
+{{- if eq (int .Values.service.apiPort) (int .Values.service.realtimePort) -}}
+{{- fail "eluvix-brain: service.apiPort and service.realtimePort must not collide" -}}
+{{- end -}}
+{{- range $secretKey := list "ELUVIX_VAULT_MASTER_KEY" "ELUVIX_SESSION_SECRET" "ELUVIX_WATCHTALK_GATEWAY_SECRET" "ELUVIX_ROUTER_API_KEY" "ELUVIXOS_API_TOKEN" -}}
+{{- if hasKey $.Values.env $secretKey -}}
+{{- fail (printf "eluvix-brain: secret key %s must live in existingSecret (%s), never inline in values.env" $secretKey $.Values.existingSecret) -}}
+{{- end -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,10 +30,27 @@ spec:
       labels:
         {{- include "eluvix-brain.selectorLabels" . | nindent 8 }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: eluvix-brain
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}@{{ .Values.image.digest }}"
+          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: https-api
               containerPort: {{ .Values.service.apiPort }}
@@ -32,11 +63,9 @@ spec:
             - name: {{ $k }}
               value: {{ $v | quote }}
             {{- end }}
-          {{- if .Values.existingSecret }}
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret }}
-          {{- end }}
           readinessProbe:
             httpGet:
               path: /api/health

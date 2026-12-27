@@ -1,0 +1,19 @@
+# Positive CI values: secret reference name only, RWO ZFS-LocalPV storage. Render must succeed.
+existingSecret: eluvix-brain-secrets
+persistence:
+  enabled: true
+  storageClass: axonwall-zfs-local
+  accessMode: ReadWriteOnce
+  size: 10Gi
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: brain.axonwall.local
+      paths:
+        - path: /v1/voice
+          pathType: Prefix
+          portName: wss-voice
+        - path: /
+          pathType: Prefix
+          portName: https-api

@@ -10,6 +10,7 @@ base="${1:?usage: check-chart-conventions.sh <base-sha>}"
 fail=0
 
 for chart in charts/*/; do
+  chart="${chart%/}"
   name="$(basename "$chart")"
   if [ ! -f "$chart/values.schema.json" ]; then
     echo "::error::$name: values.schema.json is mandatory"

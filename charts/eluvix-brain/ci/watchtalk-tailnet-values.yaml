@@ -1,0 +1,15 @@
+# Positive CI values: WatchTalk tailnet origin + Vigilante controller bridge. Render must succeed.
+existingSecret: eluvix-brain-secrets
+env:
+  NODE_ENV: production
+  ELUVIX_BIND_HOST: "0.0.0.0"
+  ELUVIX_BRAIN_PORT: "3590"
+  ELUVIX_REALTIME_PORT: "3591"
+  ELUVIX_ENABLE_REALTIME: "1"
+  ELUVIX_REQUIRE_WEBAUTHN: "1"
+  ELUVIX_ORIGIN: https://brain.tailnet.ts.net
+  XDG_DATA_HOME: /var/lib/eluvix-brain/data
+  XDG_CONFIG_HOME: /var/lib/eluvix-brain/config
+  ELUVIX_ROUTER_URL: https://eluvix.eluvix.svc.cluster.local:3588
+  ELUVIXOS_API_URL: https://10.0.0.1:2966
+  ELUVIX_WATCHTALK_TAILNET_URL: https://brain.tailnet.ts.net:3591

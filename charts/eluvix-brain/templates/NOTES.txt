@@ -1,0 +1,10 @@
+Eluvix Brain v{{ .Chart.AppVersion }} (chart {{ .Chart.Version }}) has been rendered for namespace {{ .Release.Namespace }}.
+
+Endpoints:
+  - HTTPS Cockpit & Personal/Executive API: :{{ .Values.service.apiPort }} (same-port TLS demux; /api/v1/* enforces TLS 426 Upgrade Required)
+  - WatchTalk WSS Voice & Push Multiplexer: :{{ .Values.service.realtimePort }} (/v1/voice)
+  - Upstream Switchyard Router Bridge:      {{ index .Values.env "ELUVIX_ROUTER_URL" }}
+
+Security & Lifecycle Invariants:
+  - Secret injection: envFrom Secret "{{ .Values.existingSecret }}" (retained across uninstall; never stored in Helm values).
+  - SQLite WAL storage: {{ .Values.persistence.storageClass }} ({{ .Values.persistence.accessMode }}, {{ .Values.persistence.size }}, helm.sh/resource-policy=keep).

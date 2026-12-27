@@ -1,0 +1,3 @@
+# Negative CI case: render MUST fail closed when replicaCount > 1 on SQLite RWO volume.
+replicaCount: 2
+existingSecret: eluvix-brain-secrets

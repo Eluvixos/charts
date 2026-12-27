@@ -1,10 +1,18 @@
 {{- if .Values.persistence.enabled -}}
+{{- if ne .Values.persistence.accessMode "ReadWriteOnce" -}}
+{{- fail (printf "eluvix-brain: persistence.accessMode %q is forbidden for SQLite WAL; use ReadWriteOnce" .Values.persistence.accessMode) -}}
+{{- end -}}
+{{- if and .Values.persistence.storageClass (regexMatch "(?i)(rwx|nfs|cephfs|gluster)" .Values.persistence.storageClass) -}}
+{{- fail (printf "eluvix-brain: persistence.storageClass %q looks like an RWX/network filesystem, which corrupts SQLite WAL; use axonwall-zfs-local or another RWO block/local class" .Values.persistence.storageClass) -}}
+{{- end -}}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: {{ include "eluvix-brain.fullname" . }}-data
   labels:
     {{- include "eluvix-brain.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/resource-policy": keep
 spec:
   accessModes:
     - {{ .Values.persistence.accessMode }}

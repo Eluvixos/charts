@@ -1,8 +1,10 @@
 replicaCount: 1
 
 image:
-  repository: localhost:5001/eluvix/brain
+  repository: ghcr.io/eluvixos/eluvix
   tag: "v2.0.0"
+  # spike-gated TODO: pin sha256 digest once ghcr.io/eluvixos/eluvix package visibility is public
+  digest: ""
   pullPolicy: IfNotPresent
 
 nameOverride: ""
@@ -16,20 +18,21 @@ service:
 
 persistence:
   enabled: true
-  storageClass: axonwall-zfs-rwx
+  storageClass: axonwall-zfs-local
   accessMode: ReadWriteOnce
   size: 10Gi
   mountPath: /var/lib/eluvix-brain
 
 ingress:
   enabled: true
-  className: nginx
+  className: traefik
   annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: https
     nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
   hosts:
-    - host: eluvix.axonwall.com
+    - host: brain.axonwall.local
       paths:
         - path: /v1/voice
           pathType: Prefix
@@ -47,9 +50,11 @@ env:
   ELUVIX_BRAIN_PORT: "3590"
   ELUVIX_REALTIME_PORT: "3591"
   ELUVIX_ENABLE_REALTIME: "1"
+  ELUVIX_REQUIRE_WEBAUTHN: "1"
+  ELUVIX_ORIGIN: https://brain.axonwall.local
   XDG_DATA_HOME: /var/lib/eluvix-brain/data
   XDG_CONFIG_HOME: /var/lib/eluvix-brain/config
-  ELUVIX_ROUTER_URL: http://eluvix.eluvix.svc.cluster.local:3588
+  ELUVIX_ROUTER_URL: https://eluvix.eluvix.svc.cluster.local:3588
   FITDJINN_URL: http://fitdjinn.fitdjinn.svc.cluster.local:3000
   OPENPROJECT_URL: http://openproject.openproject.svc.cluster.local:8080
   NTFY_URL: http://ntfy.monitoring.svc.cluster.local
