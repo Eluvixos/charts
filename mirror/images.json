@@ -4,7 +4,7 @@
     {
       "source_repository": "quay.io/freeipa/freeipa-server",
       "tag": "almalinux-10-4.13.4",
-      "digest": "sha256:7d0e5cb6a892bae474f3918084d0fc1da1d7097041e9747a3421608c9bc20db1",
+      "digest": "sha256:035af243cf96e80beb3babbf2dc6ff96113049622a6ca562c4002e0567f78178",
       "mirror_repository": "ghcr.io/eluvixos/freeipa-server"
     }
   ]
