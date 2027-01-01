@@ -1,0 +1,14 @@
+# Positive CI values: observability templates enabled. Render must succeed.
+existingSecret: eluvix-brain-secrets
+observability:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus
+    bearerTokenSecret:
+      name: eluvix-brain-secrets
+      key: ELUVIX_METRICS_TOKEN
+  prometheusRule:
+    enabled: true
+    labels:
+      release: prometheus

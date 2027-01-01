@@ -18,6 +18,13 @@ Helm chart for **Eluvix Brain v2.0** (`https://github.com/Eluvixos/eluvix`), the
 | `persistence.accessMode` | `ReadWriteOnce` | PVC carries `"helm.sh/resource-policy": keep` so disabling or uninstalling never deletes user memory/vault data. |
 | `existingSecret` | `eluvix-brain-secrets` | Mandatory K8s `Secret` provisioned by `eluvixd` (`ELUVIX_VAULT_MASTER_KEY`, `ELUVIX_SESSION_SECRET`, `ELUVIX_WATCHTALK_GATEWAY_SECRET`, `ELUVIX_ROUTER_API_KEY`). |
 
+## Observability (`0.2.0`)
+
+- Probes split: liveness/startup `GET /api/health/live`, readiness `GET /api/health/ready` (503 with `degradedReasons` when router/Billama checks fail), paths values-driven under `observability.probes.*`. `/api/health` stays HTTP 200 with honest `status: degraded` for existing consumers.
+- Optional `ServiceMonitor` (`observability.serviceMonitor.enabled`) scraping TLS `GET /api/metrics`; set `ELUVIX_METRICS_TOKEN` in `existingSecret` (inline `env` is rejected) and point `bearerTokenSecret` at it. Without the token the brain returns 404 for metrics.
+- Optional `PrometheusRule` (`observability.prometheusRule.enabled`): `EluvixBrainDegraded` / `EluvixBrainDown`, `for` default `5m`. Alert routing (Alertmanager receiver, ntfy, Slack, PagerDuty) is an operator choice — the chart ships rules, not a receiver.
+- Health transition alerts from the brain tick: registered alert webhooks (`health.degraded`/`health.recovered`) and/or ntfy when `NTFY_URL` + `ELUVIX_ALERT_NTFY_TOPIC` are set.
+
 ## Breaking Changes in `0.1.1`
 
 - Replaced `persistence.storageClass: axonwall-zfs-rwx` with `axonwall-zfs-local` and added fail-closed RWX/multi-replica guards for SQLite WAL safety.

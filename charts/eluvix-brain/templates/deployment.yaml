@@ -7,7 +7,7 @@
 {{- if eq (int .Values.service.apiPort) (int .Values.service.realtimePort) -}}
 {{- fail "eluvix-brain: service.apiPort and service.realtimePort must not collide" -}}
 {{- end -}}
-{{- range $secretKey := list "ELUVIX_VAULT_MASTER_KEY" "ELUVIX_SESSION_SECRET" "ELUVIX_WATCHTALK_GATEWAY_SECRET" "ELUVIX_ROUTER_API_KEY" "ELUVIXOS_API_TOKEN" -}}
+{{- range $secretKey := list "ELUVIX_VAULT_MASTER_KEY" "ELUVIX_SESSION_SECRET" "ELUVIX_WATCHTALK_GATEWAY_SECRET" "ELUVIX_ROUTER_API_KEY" "ELUVIXOS_API_TOKEN" "ELUVIX_METRICS_TOKEN" -}}
 {{- if hasKey $.Values.env $secretKey -}}
 {{- fail (printf "eluvix-brain: secret key %s must live in existingSecret (%s), never inline in values.env" $secretKey $.Values.existingSecret) -}}
 {{- end -}}
@@ -66,16 +66,23 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.observability.probes.startupPath }}
+              port: https-api
+              scheme: HTTP
+            periodSeconds: 5
+            failureThreshold: 24
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: {{ .Values.observability.probes.readinessPath }}
               port: https-api
               scheme: HTTP
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /api/health
+              path: {{ .Values.observability.probes.livenessPath }}
               port: https-api
               scheme: HTTP
             initialDelaySeconds: 15

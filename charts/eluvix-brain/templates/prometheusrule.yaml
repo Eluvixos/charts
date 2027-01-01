@@ -1,0 +1,31 @@
+{{- if .Values.observability.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "eluvix-brain.fullname" . }}
+  labels:
+    {{- include "eluvix-brain.labels" . | nindent 4 }}
+    {{- with .Values.observability.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: eluvix-brain
+      rules:
+        - alert: EluvixBrainDegraded
+          expr: eluvix_health_degraded == 1
+          for: {{ .Values.observability.prometheusRule.for }}
+          labels:
+            severity: warning
+          annotations:
+            summary: Eluvix brain dependency check failing
+            description: Router and/or Billama probe has been failing; see /api/health/ready degradedReasons.
+        - alert: EluvixBrainDown
+          expr: absent(eluvix_up)
+          for: {{ .Values.observability.prometheusRule.for }}
+          labels:
+            severity: critical
+          annotations:
+            summary: Eluvix brain metrics absent
+            description: No eluvix_up samples; brain or scrape path is down.
+{{- end }}

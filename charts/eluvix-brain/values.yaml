@@ -66,6 +66,28 @@ resources:
     cpu: 1000m
     memory: 1Gi
 
+observability:
+  # Probe paths are plaintext-allowlisted in the brain server; bodies
+  # carry status booleans/reasons only.
+  probes:
+    livenessPath: /api/health/live
+    readinessPath: /api/health/ready
+    startupPath: /api/health/live
+  # Requires ELUVIX_METRICS_TOKEN in existingSecret (brain /api/metrics
+  # is 404 without it) and a Prometheus Operator in the cluster.
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}
+    insecureSkipVerify: true
+    bearerTokenSecret:
+      name: ""
+      key: ELUVIX_METRICS_TOKEN
+  prometheusRule:
+    enabled: false
+    labels: {}
+    for: 5m
+
 nodeSelector: {}
 tolerations: []
 affinity: {}
