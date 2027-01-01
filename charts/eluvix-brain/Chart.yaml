@@ -4,7 +4,7 @@ description: >-
   Eluvix v2.0 Sovereign Multi-Tenant Personal & Executive AI Brain (:3590 HTTPS
   API & Web Cockpit + :3591 WSS WatchTalk Voice & Push Multiplexer).
 type: application
-version: 0.1.4
+version: 0.2.0
 appVersion: "2.1.0"
 kubeVersion: ">=1.28.0-0"
 home: https://github.com/Eluvixos/charts
