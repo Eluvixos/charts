@@ -1,0 +1,27 @@
+{{- if .Values.observability.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "eluvix-brain.fullname" . }}
+  labels:
+    {{- include "eluvix-brain.labels" . | nindent 4 }}
+    {{- with .Values.observability.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "eluvix-brain.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: https-api
+      path: /api/metrics
+      scheme: https
+      interval: {{ .Values.observability.serviceMonitor.interval }}
+      {{- if .Values.observability.serviceMonitor.bearerTokenSecret.name }}
+      bearerTokenSecret:
+        name: {{ .Values.observability.serviceMonitor.bearerTokenSecret.name }}
+        key: {{ .Values.observability.serviceMonitor.bearerTokenSecret.key }}
+      {{- end }}
+      tlsConfig:
+        insecureSkipVerify: {{ .Values.observability.serviceMonitor.insecureSkipVerify }}
+{{- end }}
