@@ -2,8 +2,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/eluvixos/eluvix
-  tag: "v2.1.0"
-  digest: "sha256:508b7bf4dd6b321229965ff15950d6de1e31570e6300f5669637bc96396f442b"
+  tag: "v2.1.1"
+  digest: "sha256:bb98d0a0fc409c2f3f932325f14fbb34c594ec69a499d5d4d02ab09a49ea90f3"
   pullPolicy: IfNotPresent
 
 nameOverride: ""
